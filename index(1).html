@@ -1,0 +1,1659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unix Timestamp Generator</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121933;
+      --panel-2: #182140;
+      --text: #eef2ff;
+      --muted: #a7b0cf;
+      --line: #2a355d;
+      --accent: #7aa2ff;
+      --accent-2: #9f86ff;
+      --success: #7ce2b2;
+      --danger: #ff8f8f;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+      --radius: 18px;
+      --radius-sm: 12px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      --sans: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background:
+        radial-gradient(circle at top left, rgba(122, 162, 255, 0.18), transparent 28%),
+        radial-gradient(circle at top right, rgba(159, 134, 255, 0.16), transparent 22%),
+        linear-gradient(180deg, #09101f 0%, #0c1224 100%);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    a { color: inherit; }
+
+    .wrap {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 28px 18px 48px;
+    }
+
+    header {
+      margin-bottom: 22px;
+    }
+
+    h1 {
+      font-size: clamp(1.8rem, 2.3vw, 2.6rem);
+      line-height: 1.1;
+      margin: 0 0 10px;
+      letter-spacing: -0.02em;
+    }
+
+    .intro {
+      max-width: 920px;
+      color: var(--muted);
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(320px, 560px) minmax(320px, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      background: linear-gradient(180deg, rgba(24, 33, 64, 0.92), rgba(18, 25, 51, 0.94));
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+      backdrop-filter: blur(8px);
+    }
+
+    .panel h2,
+    .panel h3 {
+      margin: 0 0 12px;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+    }
+
+    .panel h2 { font-size: 1.2rem; }
+    .panel h3 { font-size: 1rem; }
+
+    .stack {
+      display: grid;
+      gap: 18px;
+    }
+
+    .substack {
+      display: grid;
+      gap: 12px;
+    }
+
+    .help {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin: 0;
+    }
+
+    .checkbox-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      gap: 10px;
+    }
+
+    .check-pill, .radio-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 999px;
+      padding: 10px 12px;
+      min-height: 44px;
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 140ms ease, background 140ms ease, transform 140ms ease;
+    }
+
+    .check-pill:hover,
+    .radio-pill:hover {
+      border-color: rgba(122, 162, 255, 0.55);
+      background: rgba(122, 162, 255, 0.08);
+    }
+
+    .check-pill input,
+    .radio-pill input {
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+
+    label.block {
+      display: grid;
+      gap: 7px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    select, input[type="text"], input[type="number"] {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid var(--line);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font: inherit;
+      min-height: 44px;
+    }
+
+    input::placeholder { color: #8790b2; }
+
+    select:focus, input:focus, button:focus {
+      outline: 2px solid rgba(122, 162, 255, 0.45);
+      outline-offset: 1px;
+      border-color: rgba(122, 162, 255, 0.65);
+    }
+
+    select option {
+      background: #141b34;
+      color: var(--text);
+    }
+
+    .calendar-shell {
+      display: grid;
+      gap: 12px;
+    }
+
+    .calendar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .calendar-title {
+      font-weight: 700;
+      text-align: center;
+      flex: 1;
+    }
+
+    .icon-btn,
+    .copy-btn,
+    .ghost-btn {
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.045);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 9px 12px;
+      font: inherit;
+      cursor: pointer;
+      min-height: 42px;
+      transition: border-color 140ms ease, background 140ms ease, transform 140ms ease;
+    }
+
+    .icon-btn:hover,
+    .copy-btn:hover,
+    .ghost-btn:hover {
+      border-color: rgba(122, 162, 255, 0.55);
+      background: rgba(122, 162, 255, 0.08);
+    }
+
+    .icon-btn:active,
+    .copy-btn:active,
+    .ghost-btn:active {
+      transform: translateY(1px);
+    }
+
+    .dow,
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+    }
+
+    .dow div {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.83rem;
+      padding-bottom: 4px;
+    }
+
+    .day-btn {
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      background: rgba(255, 255, 255, 0.02);
+      color: var(--text);
+      border-radius: 12px;
+      min-height: 42px;
+      cursor: pointer;
+      font: inherit;
+      transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+    }
+
+    .day-btn:hover {
+      border-color: rgba(122, 162, 255, 0.45);
+      background: rgba(122, 162, 255, 0.08);
+    }
+
+    .day-btn.outside {
+      color: #68729c;
+      background: rgba(255, 255, 255, 0.012);
+    }
+
+    .day-btn.today {
+      border-color: rgba(124, 226, 178, 0.65);
+    }
+
+    .day-btn.selected {
+      background: linear-gradient(180deg, rgba(122, 162, 255, 0.28), rgba(122, 162, 255, 0.18));
+      border-color: rgba(122, 162, 255, 0.75);
+      font-weight: 700;
+    }
+
+    .mini-controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      gap: 10px;
+    }
+
+    .inline-note {
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-top: -4px;
+    }
+
+    .status {
+      min-height: 1.2em;
+      font-size: 0.88rem;
+    }
+
+    .status.error { color: var(--danger); }
+    .status.ok { color: var(--success); }
+
+    .tz-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .map-wrap {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 10px;
+    }
+
+    .map-wrap svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .map-legend {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    .code-card {
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .code-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      background: rgba(255, 255, 255, 0.025);
+    }
+
+    .code-top strong { font-size: 0.98rem; }
+
+    .code-body {
+      font-family: var(--mono);
+      font-size: 0.92rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin: 0;
+      padding: 14px;
+      color: #d8e1ff;
+      overflow-x: auto;
+    }
+
+    .code-entry {
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .code-entry:first-of-type {
+      border-top: 0;
+    }
+
+    .code-entry-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px 0;
+    }
+
+    .entry-label {
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+
+    .code-entry .code-body {
+      padding-top: 10px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .summary-box {
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 16px;
+      padding: 14px;
+      min-height: 92px;
+    }
+
+    .summary-box .label {
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-bottom: 6px;
+    }
+
+    .summary-box .value {
+      font-family: var(--mono);
+      font-size: 0.95rem;
+      word-break: break-word;
+    }
+
+    .small {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .footer-note {
+      color: var(--muted);
+      margin-top: 8px;
+      font-size: 0.88rem;
+    }
+
+    @media (max-width: 980px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .wrap { padding-inline: 12px; }
+      .panel { padding: 14px; border-radius: 16px; }
+      .two-col { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Unix Timestamp Generator</h1>
+      <p class="intro">
+        Use this page to convert a date and time into Unix timestamps and platform-specific time snippets. It is designed to work as a normal GitHub Pages site, but it is also fully self-contained so you can open the HTML file directly in your browser and use it offline.
+      </p>
+    </header>
+
+    <div class="grid">
+      <section class="stack">
+        <div class="panel substack">
+          <div>
+            <h2>Input fields</h2>
+            <p class="help">Choose which date and time parts should be shown in the text selector and the main human/ISO outputs. By default, seconds and milliseconds are turned off.</p>
+          </div>
+          <div class="checkbox-grid" id="fieldCheckboxes"></div>
+        </div>
+
+        <div class="panel substack">
+          <div>
+            <h2>Calendar selector</h2>
+            <p class="help">Pick the date from the calendar and adjust the time below. The text selector stays synchronised automatically.</p>
+          </div>
+
+          <div class="calendar-shell">
+            <div class="calendar-header">
+              <button type="button" class="icon-btn" id="prevMonthBtn" aria-label="Previous month">◀</button>
+              <div class="calendar-title" id="calendarTitle"></div>
+              <button type="button" class="icon-btn" id="nextMonthBtn" aria-label="Next month">▶</button>
+            </div>
+
+            <div class="dow" aria-hidden="true">
+              <div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div>
+            </div>
+            <div class="calendar-grid" id="calendarGrid"></div>
+          </div>
+
+          <div class="mini-controls" id="timeControlGrid"></div>
+          <div class="inline-note" id="calendarNote"></div>
+        </div>
+
+        <div class="panel substack">
+          <div>
+            <h2>Text selector</h2>
+            <p class="help">Type the date/time directly in one line. You can use slashes, dashes, spaces, colons, or a T separator. The placeholder reflects the current order and clock settings.</p>
+          </div>
+          <label class="block">
+            Date and time text
+            <input type="text" id="textSelector" autocomplete="off" spellcheck="false" />
+          </label>
+          <div class="status" id="textStatus"></div>
+        </div>
+
+        <div class="panel substack">
+          <div>
+            <h2>Timezone and display settings</h2>
+            <p class="help">The timezone defaults to the browser-detected timezone. The mini map highlights the current UTC offset band for the selected timezone at the selected moment.</p>
+          </div>
+
+          <div class="settings-grid">
+            <label class="block">
+              Timezone
+              <select id="timezoneSelect"></select>
+            </label>
+            <label class="block">
+              Date order
+              <select id="dateOrderSelect">
+                <option value="DMY">European (DMY)</option>
+                <option value="MDY">American (MDY)</option>
+                <option value="YMD">ISO 8601 (YMD)</option>
+              </select>
+            </label>
+            <label class="block">
+              Clock
+              <select id="clockModeSelect">
+                <option value="24">24-hour</option>
+                <option value="12">12-hour</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="map-wrap">
+            <svg id="timezoneMap" viewBox="0 0 1000 260" role="img" aria-label="World timezone band map"></svg>
+            <div class="map-legend">
+              <span id="mapLegendLeft">Selected timezone band</span>
+              <span id="mapLegendRight"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel substack">
+          <div>
+            <h2>Main outputs</h2>
+            <p class="help">Human and ISO 8601 are shown by default. Unix milliseconds can be turned on when needed.</p>
+          </div>
+          <div class="checkbox-grid" id="outputFormatChecks"></div>
+        </div>
+      </section>
+
+      <section class="stack">
+        <div class="panel substack">
+          <div>
+            <h2>Core timestamp outputs</h2>
+            <p class="help">These are the direct values derived from the selected moment.</p>
+          </div>
+          <div class="summary-grid" id="summaryGrid"></div>
+        </div>
+
+        <div class="panel substack">
+          <div>
+            <h2>Platform snippets</h2>
+            <p class="help">Copy-ready examples for common platforms and standards.</p>
+          </div>
+          <div class="stack" id="platformOutputs"></div>
+          <p class="footer-note">Slack and Discord localise the timestamp for each viewer. The Zulip card includes both an ISO-form global time example and a Unix-seconds variant.</p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      epochMs: Date.now(),
+      timeZone: detectDefaultTimeZone(),
+      dateOrder: detectDefaultDateOrder(detectDefaultTimeZone()),
+      clockMode: detectDefaultClockMode(detectDefaultTimeZone()),
+      dateOrderAuto: true,
+      clockModeAuto: true,
+      active: {
+        year: true,
+        month: true,
+        day: true,
+        hour: true,
+        minute: true,
+        second: false,
+        millisecond: false,
+      },
+      outputs: {
+        human: true,
+        iso: true,
+        unixms: false,
+      },
+      calendarViewYear: 1970,
+      calendarViewMonth: 1,
+    };
+
+    const fieldLabels = [
+      ["year", "Year"],
+      ["month", "Month"],
+      ["day", "Day"],
+      ["hour", "Hour"],
+      ["minute", "Minute"],
+      ["second", "Second"],
+      ["millisecond", "Millisecond"],
+    ];
+
+    const outputLabels = [
+      ["human", "Human"],
+      ["iso", "ISO 8601"],
+      ["unixms", "Unix milliseconds"],
+    ];
+
+    const monthNames = [
+      "January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December"
+    ];
+    const monthNamesShort = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const weekdayShort = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+    const els = {
+      fieldCheckboxes: document.getElementById("fieldCheckboxes"),
+      outputFormatChecks: document.getElementById("outputFormatChecks"),
+      prevMonthBtn: document.getElementById("prevMonthBtn"),
+      nextMonthBtn: document.getElementById("nextMonthBtn"),
+      calendarTitle: document.getElementById("calendarTitle"),
+      calendarGrid: document.getElementById("calendarGrid"),
+      timeControlGrid: document.getElementById("timeControlGrid"),
+      textSelector: document.getElementById("textSelector"),
+      textStatus: document.getElementById("textStatus"),
+      timezoneSelect: document.getElementById("timezoneSelect"),
+      dateOrderSelect: document.getElementById("dateOrderSelect"),
+      clockModeSelect: document.getElementById("clockModeSelect"),
+      timezoneMap: document.getElementById("timezoneMap"),
+      mapLegendRight: document.getElementById("mapLegendRight"),
+      summaryGrid: document.getElementById("summaryGrid"),
+      platformOutputs: document.getElementById("platformOutputs"),
+      calendarNote: document.getElementById("calendarNote"),
+    };
+
+    initialise();
+
+    function initialise() {
+      state.epochMs = roundEpochToVisiblePrecision(Date.now());
+      const zoned = getZonedParts(state.epochMs, state.timeZone);
+      state.calendarViewYear = zoned.year;
+      state.calendarViewMonth = zoned.month;
+
+      renderFieldCheckboxes();
+      renderOutputCheckboxes();
+      populateTimezones();
+      wireEvents();
+      renderAll();
+    }
+
+    function detectDefaultTimeZone() {
+      try {
+        return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+      } catch {
+        return "UTC";
+      }
+    }
+
+    function preferredLocale() {
+      return navigator.languages?.[0] || navigator.language || "en-GB";
+    }
+
+    function localeDateOrder() {
+      try {
+        const parts = new Intl.DateTimeFormat(preferredLocale(), {
+          year: "numeric",
+          month: "numeric",
+          day: "numeric",
+          timeZone: "UTC",
+        }).formatToParts(new Date(Date.UTC(2006, 0, 31)));
+        const order = parts
+          .filter(part => ["year", "month", "day"].includes(part.type))
+          .map(part => part.type)
+          .join("-");
+        if (order === "month-day-year") return "MDY";
+        if (order === "day-month-year") return "DMY";
+        if (order === "year-month-day") return "YMD";
+      } catch {}
+      return "YMD";
+    }
+
+    function localeClockMode() {
+      try {
+        const opts = new Intl.DateTimeFormat(preferredLocale(), { hour: "numeric" }).resolvedOptions();
+        if (typeof opts.hour12 === "boolean") return opts.hour12 ? "12" : "24";
+      } catch {}
+      return "24";
+    }
+
+    function regionalPresetForTimeZone(timeZone) {
+      const tz = timeZone || "UTC";
+      const usZones = new Set([
+        "America/New_York", "America/Detroit", "America/Kentucky/Louisville", "America/Kentucky/Monticello",
+        "America/Indiana/Indianapolis", "America/Indiana/Vincennes", "America/Indiana/Winamac",
+        "America/Indiana/Marengo", "America/Indiana/Petersburg", "America/Indiana/Vevay",
+        "America/Chicago", "America/Menominee", "America/North_Dakota/Center",
+        "America/North_Dakota/New_Salem", "America/North_Dakota/Beulah",
+        "America/Denver", "America/Boise", "America/Phoenix", "America/Los_Angeles",
+        "America/Anchorage", "America/Juneau", "America/Sitka", "America/Metlakatla",
+        "America/Yakutat", "America/Nome", "America/Adak", "Pacific/Honolulu"
+      ]);
+      const eastAsiaYmdZones = new Set([
+        "Asia/Tokyo", "Asia/Seoul", "Asia/Pyongyang", "Asia/Shanghai", "Asia/Chongqing",
+        "Asia/Harbin", "Asia/Urumqi", "Asia/Hong_Kong", "Asia/Taipei", "Asia/Macau"
+      ]);
+
+      if (tz === "UTC") return { dateOrder: "YMD", clockMode: "24" };
+      if (tz.startsWith("Europe/")) return { dateOrder: "DMY", clockMode: "24" };
+      if (tz.startsWith("Africa/")) return { dateOrder: "DMY", clockMode: "24" };
+      if (tz.startsWith("Atlantic/")) return { dateOrder: "DMY", clockMode: "24" };
+      if (tz.startsWith("Indian/")) return { dateOrder: "DMY", clockMode: "24" };
+      if (usZones.has(tz)) return { dateOrder: "MDY", clockMode: "12" };
+      if (tz.startsWith("America/")) return { dateOrder: "DMY", clockMode: "24" };
+      if (eastAsiaYmdZones.has(tz)) return { dateOrder: "YMD", clockMode: "24" };
+      if (tz.startsWith("Asia/")) return { dateOrder: localeDateOrder(), clockMode: "24" };
+      if (tz.startsWith("Australia/")) return { dateOrder: "DMY", clockMode: "12" };
+      if (tz.startsWith("Pacific/")) return { dateOrder: "DMY", clockMode: "12" };
+      return null;
+    }
+
+    function detectDefaultDateOrder(timeZone = detectDefaultTimeZone()) {
+      const preset = regionalPresetForTimeZone(timeZone);
+      if (preset?.dateOrder) return preset.dateOrder;
+      return localeDateOrder();
+    }
+
+    function detectDefaultClockMode(timeZone = detectDefaultTimeZone()) {
+      const preset = regionalPresetForTimeZone(timeZone);
+      if (preset?.clockMode) return preset.clockMode;
+      return localeClockMode();
+    }
+
+    function supportedTimeZones() {
+      try {
+        const values = Intl.supportedValuesOf("timeZone");
+        if (values && values.length) return values;
+      } catch {}
+      return [
+        "UTC", "Europe/Amsterdam", "Europe/London", "Europe/Paris", "Europe/Berlin",
+        "Europe/Zurich", "America/New_York", "America/Chicago", "America/Denver",
+        "America/Los_Angeles", "America/Sao_Paulo", "Africa/Johannesburg", "Asia/Dubai",
+        "Asia/Kolkata", "Asia/Singapore", "Asia/Tokyo", "Australia/Sydney", "Pacific/Auckland"
+      ];
+    }
+
+    function populateTimezones() {
+      const zones = supportedTimeZones().slice().sort((a, b) => a.localeCompare(b));
+      const select = els.timezoneSelect;
+      select.innerHTML = "";
+
+      const detectedOpt = document.createElement("option");
+      detectedOpt.value = state.timeZone;
+      detectedOpt.textContent = `${state.timeZone} (detected)`;
+      select.appendChild(detectedOpt);
+
+      for (const zone of zones) {
+        if (zone === state.timeZone) continue;
+        const option = document.createElement("option");
+        option.value = zone;
+        option.textContent = zone;
+        select.appendChild(option);
+      }
+      select.value = state.timeZone;
+    }
+
+    function renderFieldCheckboxes() {
+      els.fieldCheckboxes.innerHTML = "";
+      for (const [key, label] of fieldLabels) {
+        const wrap = document.createElement("label");
+        wrap.className = "check-pill";
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.checked = state.active[key];
+        input.dataset.fieldKey = key;
+        const span = document.createElement("span");
+        span.textContent = label;
+        wrap.append(input, span);
+        els.fieldCheckboxes.appendChild(wrap);
+      }
+    }
+
+    function renderOutputCheckboxes() {
+      els.outputFormatChecks.innerHTML = "";
+      for (const [key, label] of outputLabels) {
+        const wrap = document.createElement("label");
+        wrap.className = "check-pill";
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.checked = state.outputs[key];
+        input.dataset.outputKey = key;
+        const span = document.createElement("span");
+        span.textContent = label;
+        wrap.append(input, span);
+        els.outputFormatChecks.appendChild(wrap);
+      }
+    }
+
+    function wireEvents() {
+      els.fieldCheckboxes.addEventListener("change", (event) => {
+        const input = event.target;
+        if (!(input instanceof HTMLInputElement)) return;
+        const key = input.dataset.fieldKey;
+        if (!key) return;
+        state.active[key] = input.checked;
+        if ((key === "second" || key === "millisecond") && !input.checked) {
+          snapHiddenTimeFieldsToZero();
+        }
+        renderAll();
+      });
+
+      els.outputFormatChecks.addEventListener("change", (event) => {
+        const input = event.target;
+        if (!(input instanceof HTMLInputElement)) return;
+        const key = input.dataset.outputKey;
+        if (!key) return;
+        state.outputs[key] = input.checked;
+        renderOutputs();
+      });
+
+      els.prevMonthBtn.addEventListener("click", () => shiftCalendarMonth(-1));
+      els.nextMonthBtn.addEventListener("click", () => shiftCalendarMonth(1));
+
+      els.timezoneSelect.addEventListener("change", () => {
+        state.timeZone = els.timezoneSelect.value || "UTC";
+        if (state.dateOrderAuto) state.dateOrder = detectDefaultDateOrder(state.timeZone);
+        if (state.clockModeAuto) state.clockMode = detectDefaultClockMode(state.timeZone);
+        const zoned = getZonedParts(state.epochMs, state.timeZone);
+        state.calendarViewYear = zoned.year;
+        state.calendarViewMonth = zoned.month;
+        renderAll();
+      });
+
+      els.dateOrderSelect.addEventListener("change", () => {
+        state.dateOrder = els.dateOrderSelect.value;
+        state.dateOrderAuto = false;
+        renderAll();
+      });
+
+      els.clockModeSelect.addEventListener("change", () => {
+        state.clockMode = els.clockModeSelect.value;
+        state.clockModeAuto = false;
+        renderAll();
+      });
+
+      els.textSelector.addEventListener("input", () => {
+        const result = parseTextSelector(els.textSelector.value);
+        if (!els.textSelector.value.trim()) {
+          els.textStatus.textContent = "";
+          els.textStatus.className = "status";
+          return;
+        }
+        if (!result.ok) {
+          els.textStatus.textContent = result.message;
+          els.textStatus.className = "status error";
+          return;
+        }
+        state.epochMs = result.epochMs;
+        const zoned = getZonedParts(state.epochMs, state.timeZone);
+        state.calendarViewYear = zoned.year;
+        state.calendarViewMonth = zoned.month;
+        els.textStatus.textContent = "Parsed successfully.";
+        els.textStatus.className = "status ok";
+        renderAll({ preserveText: true });
+      });
+
+      window.addEventListener("languagechange", () => {
+        let changed = false;
+        if (state.dateOrderAuto) {
+          const nextOrder = detectDefaultDateOrder(state.timeZone);
+          if (nextOrder !== state.dateOrder) {
+            state.dateOrder = nextOrder;
+            changed = true;
+          }
+        }
+        if (state.clockModeAuto) {
+          const nextClock = detectDefaultClockMode(state.timeZone);
+          if (nextClock !== state.clockMode) {
+            state.clockMode = nextClock;
+            changed = true;
+          }
+        }
+        if (changed) renderAll();
+      });
+
+      document.addEventListener("click", async (event) => {
+        const button = event.target.closest("button[data-copy]");
+        if (!button) return;
+        const text = button.dataset.copy || "";
+        const original = button.textContent;
+        const ok = await copyText(text);
+        button.textContent = ok ? "Copied" : "Copy failed";
+        window.setTimeout(() => { button.textContent = original; }, 1100);
+      });
+    }
+
+    function renderAll(options = {}) {
+      els.dateOrderSelect.value = state.dateOrder;
+      els.clockModeSelect.value = state.clockMode;
+      els.timezoneSelect.value = state.timeZone;
+      renderCalendar();
+      renderTimeControls();
+      renderTextSelector(options.preserveText === true);
+      renderTimezoneMap();
+      renderOutputs();
+      renderCalendarNote();
+    }
+
+    function renderCalendar() {
+      const year = state.calendarViewYear;
+      const month = state.calendarViewMonth;
+      els.calendarTitle.textContent = `${monthNames[month - 1]} ${year}`;
+      els.calendarGrid.innerHTML = "";
+
+      const firstOfMonth = new Date(Date.UTC(year, month - 1, 1));
+      const firstDayJs = firstOfMonth.getUTCDay();
+      const firstDayMondayBased = (firstDayJs + 6) % 7;
+      const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+      const daysInPrevMonth = new Date(Date.UTC(year, month - 1, 0)).getUTCDate();
+      const selected = getZonedParts(state.epochMs, state.timeZone);
+      const today = getZonedParts(Date.now(), state.timeZone);
+
+      const cells = [];
+      for (let i = firstDayMondayBased - 1; i >= 0; i--) {
+        const day = daysInPrevMonth - i;
+        let displayMonth = month - 1;
+        let displayYear = year;
+        if (displayMonth < 1) {
+          displayMonth = 12;
+          displayYear -= 1;
+        }
+        cells.push({ day, month: displayMonth, year: displayYear, outside: true });
+      }
+      for (let day = 1; day <= daysInMonth; day++) {
+        cells.push({ day, month, year, outside: false });
+      }
+      while (cells.length % 7 !== 0) {
+        const idx = cells.length - (firstDayMondayBased + daysInMonth);
+        let displayMonth = month + 1;
+        let displayYear = year;
+        if (displayMonth > 12) {
+          displayMonth = 1;
+          displayYear += 1;
+        }
+        cells.push({ day: idx + 1, month: displayMonth, year: displayYear, outside: true });
+      }
+
+      for (const cell of cells) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "day-btn" + (cell.outside ? " outside" : "");
+        if (cell.day === selected.day && cell.month === selected.month && cell.year === selected.year) {
+          btn.className += " selected";
+        }
+        if (cell.day === today.day && cell.month === today.month && cell.year === today.year) {
+          btn.className += " today";
+        }
+        btn.textContent = String(cell.day);
+        btn.addEventListener("click", () => updateDateFromCalendar(cell.year, cell.month, cell.day));
+        els.calendarGrid.appendChild(btn);
+      }
+    }
+
+    function renderTimeControls() {
+      els.timeControlGrid.innerHTML = "";
+      const zoned = getZonedParts(state.epochMs, state.timeZone);
+
+      const controls = [];
+      controls.push(makeNumberControl("Year", "year", zoned.year, 1, 9999, 1, state.active.year));
+      controls.push(makeSelectControl("Month", "month", monthNames, zoned.month, state.active.month));
+      controls.push(makeNumberControl("Day", "day", zoned.day, 1, daysInMonthFor(zoned.year, zoned.month), 1, state.active.day));
+
+      if (state.active.hour) {
+        if (state.clockMode === "24") {
+          controls.push(makeNumberControl("Hour", "hour", zoned.hour, 0, 23, 1, true));
+        } else {
+          const hour12 = zoned.hour % 12 || 12;
+          controls.push(makeNumberControl("Hour", "hour12", hour12, 1, 12, 1, true));
+          controls.push(makeSelectControl("AM/PM", "meridiem", ["AM", "PM"], zoned.hour >= 12 ? 2 : 1, true));
+        }
+      }
+      if (state.active.minute) {
+        controls.push(makeNumberControl("Minute", "minute", zoned.minute, 0, 59, 1, true));
+      }
+      if (state.active.second) {
+        controls.push(makeNumberControl("Second", "second", zoned.second, 0, 59, 1, true));
+      }
+      if (state.active.millisecond) {
+        controls.push(makeNumberControl("Millisecond", "millisecond", zoned.millisecond, 0, 999, 1, true));
+      }
+
+      controls.forEach(control => els.timeControlGrid.appendChild(control));
+    }
+
+    function makeNumberControl(label, key, value, min, max, step, visible) {
+      const wrap = document.createElement("label");
+      wrap.className = "block";
+      if (!visible) {
+        wrap.style.display = "none";
+      }
+      wrap.textContent = label;
+      const input = document.createElement("input");
+      input.type = "number";
+      input.min = String(min);
+      input.max = String(max);
+      input.step = String(step);
+      input.value = String(value);
+      input.dataset.timeKey = key;
+      input.addEventListener("change", handleTimeControlChange);
+      wrap.appendChild(input);
+      return wrap;
+    }
+
+    function makeSelectControl(label, key, values, selectedOneBased, visible) {
+      const wrap = document.createElement("label");
+      wrap.className = "block";
+      if (!visible) {
+        wrap.style.display = "none";
+      }
+      wrap.textContent = label;
+      const select = document.createElement("select");
+      select.dataset.timeKey = key;
+      values.forEach((value, index) => {
+        const option = document.createElement("option");
+        option.value = String(index + 1);
+        option.textContent = value;
+        select.appendChild(option);
+      });
+      select.value = String(selectedOneBased);
+      select.addEventListener("change", handleTimeControlChange);
+      wrap.appendChild(select);
+      return wrap;
+    }
+
+    function handleTimeControlChange(event) {
+      const target = event.target;
+      if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement)) return;
+      const key = target.dataset.timeKey;
+      if (!key) return;
+      const zoned = getZonedParts(state.epochMs, state.timeZone);
+      let year = zoned.year;
+      let month = zoned.month;
+      let day = zoned.day;
+      let hour = zoned.hour;
+      let minute = zoned.minute;
+      let second = zoned.second;
+      let millisecond = zoned.millisecond;
+
+      if (key === "year") year = clampInt(target.value, 1, 9999, year);
+      if (key === "month") month = clampInt(target.value, 1, 12, month);
+      if (key === "day") day = clampInt(target.value, 1, daysInMonthFor(year, month), day);
+      if (key === "hour") hour = clampInt(target.value, 0, 23, hour);
+      if (key === "hour12") {
+        const hour12 = clampInt(target.value, 1, 12, zoned.hour % 12 || 12);
+        const currentlyPM = zoned.hour >= 12;
+        hour = convert12To24(hour12, currentlyPM ? "PM" : "AM");
+      }
+      if (key === "meridiem") {
+        const meridiem = target.value === "2" ? "PM" : "AM";
+        hour = convert12To24(zoned.hour % 12 || 12, meridiem);
+      }
+      if (key === "minute") minute = clampInt(target.value, 0, 59, minute);
+      if (key === "second") second = clampInt(target.value, 0, 59, second);
+      if (key === "millisecond") millisecond = clampInt(target.value, 0, 999, millisecond);
+
+      day = Math.min(day, daysInMonthFor(year, month));
+      const nextEpoch = zonedPartsToEpochMs({ year, month, day, hour, minute, second, millisecond }, state.timeZone);
+      if (Number.isFinite(nextEpoch)) {
+        state.epochMs = nextEpoch;
+        state.calendarViewYear = year;
+        state.calendarViewMonth = month;
+        renderAll();
+      }
+    }
+
+    function shiftCalendarMonth(delta) {
+      let year = state.calendarViewYear;
+      let month = state.calendarViewMonth + delta;
+      while (month < 1) {
+        month += 12;
+        year -= 1;
+      }
+      while (month > 12) {
+        month -= 12;
+        year += 1;
+      }
+      state.calendarViewYear = year;
+      state.calendarViewMonth = month;
+      renderCalendar();
+    }
+
+    function updateDateFromCalendar(year, month, day) {
+      const zoned = getZonedParts(state.epochMs, state.timeZone);
+      state.epochMs = zonedPartsToEpochMs({
+        year, month, day,
+        hour: zoned.hour,
+        minute: zoned.minute,
+        second: zoned.second,
+        millisecond: zoned.millisecond,
+      }, state.timeZone);
+      state.calendarViewYear = year;
+      state.calendarViewMonth = month;
+      renderAll();
+    }
+
+    function renderTextSelector(preserveText) {
+      els.textSelector.placeholder = textPlaceholder();
+      if (!preserveText) {
+        els.textSelector.value = buildTextSelectorValue();
+        els.textStatus.textContent = "";
+        els.textStatus.className = "status";
+      }
+    }
+
+    function textPlaceholder() {
+      const dateTokens = [];
+      const dateOrderParts = state.dateOrder === "DMY" ? ["day", "month", "year"] : state.dateOrder === "MDY" ? ["month", "day", "year"] : ["year", "month", "day"];
+      for (const key of dateOrderParts) {
+        if (!state.active[key]) continue;
+        if (key === "year") dateTokens.push("yyyy");
+        if (key === "month") dateTokens.push("mm");
+        if (key === "day") dateTokens.push("dd");
+      }
+      const timeTokens = [];
+      if (state.active.hour) timeTokens.push(state.clockMode === "12" ? "hh" : "HH");
+      if (state.active.minute) timeTokens.push("mm");
+      if (state.active.second) timeTokens.push("ss");
+      if (state.active.millisecond) timeTokens.push("sss");
+
+      let value = dateTokens.join("/");
+      if (timeTokens.length) {
+        value += (value ? " " : "") + timeTokens.join(":" );
+        if (state.clockMode === "12" && state.active.hour) value += " am";
+      }
+      return value || "yyyy/mm/dd HH:mm";
+    }
+
+    function buildTextSelectorValue() {
+      const z = getZonedParts(state.epochMs, state.timeZone);
+      const dateMap = {
+        year: String(z.year).padStart(4, "0"),
+        month: String(z.month).padStart(2, "0"),
+        day: String(z.day).padStart(2, "0"),
+      };
+      const dateOrderParts = state.dateOrder === "DMY" ? ["day", "month", "year"] : state.dateOrder === "MDY" ? ["month", "day", "year"] : ["year", "month", "day"];
+      const dateText = dateOrderParts.filter(key => state.active[key]).map(key => dateMap[key]).join("/");
+
+      const timeParts = [];
+      if (state.active.hour) {
+        if (state.clockMode === "24") {
+          timeParts.push(String(z.hour).padStart(2, "0"));
+        } else {
+          timeParts.push(String(z.hour % 12 || 12).padStart(2, "0"));
+        }
+      }
+      if (state.active.minute) timeParts.push(String(z.minute).padStart(2, "0"));
+      if (state.active.second) timeParts.push(String(z.second).padStart(2, "0"));
+      if (state.active.millisecond) timeParts.push(String(z.millisecond).padStart(3, "0"));
+
+      let text = dateText;
+      if (timeParts.length) text += (text ? " " : "") + timeParts.join(":");
+      if (state.clockMode === "12" && state.active.hour) text += ` ${z.hour >= 12 ? "PM" : "AM"}`;
+      return text;
+    }
+
+    function parseTextSelector(raw) {
+      const text = raw.trim();
+      if (!text) return { ok: false, message: "Enter a date/time." };
+
+      const current = getZonedParts(state.epochMs, state.timeZone);
+      let meridiem = null;
+      const meridiemMatch = text.match(/\b(am|pm)\b/i);
+      if (meridiemMatch) meridiem = meridiemMatch[1].toUpperCase();
+
+      const numbers = (text.match(/\d+/g) || []).map(x => Number(x));
+      const dateOrderParts = state.dateOrder === "DMY" ? ["day", "month", "year"] : state.dateOrder === "MDY" ? ["month", "day", "year"] : ["year", "month", "day"];
+      const fields = [];
+      dateOrderParts.forEach(key => { if (state.active[key]) fields.push(key); });
+      if (state.active.hour) fields.push("hour");
+      if (state.active.minute) fields.push("minute");
+      if (state.active.second) fields.push("second");
+      if (state.active.millisecond) fields.push("millisecond");
+
+      if (numbers.length < fields.length) {
+        return { ok: false, message: `Expected at least ${fields.length} numeric part${fields.length === 1 ? "" : "s"}.` };
+      }
+
+      const parts = { ...current };
+      fields.forEach((field, index) => {
+        parts[field] = numbers[index];
+      });
+
+      if (state.active.hour && state.clockMode === "12" && meridiem) {
+        parts.hour = convert12To24(parts.hour, meridiem);
+      }
+
+      if (!isFiniteDateParts(parts)) {
+        return { ok: false, message: "The typed date/time is not valid." };
+      }
+
+      const epochMs = zonedPartsToEpochMs({
+        year: parts.year,
+        month: parts.month,
+        day: parts.day,
+        hour: parts.hour,
+        minute: parts.minute,
+        second: parts.second,
+        millisecond: parts.millisecond,
+      }, state.timeZone);
+
+      if (!Number.isFinite(epochMs)) {
+        return { ok: false, message: "Could not convert the typed date/time to a timestamp." };
+      }
+
+      return { ok: true, epochMs };
+    }
+
+    function renderTimezoneMap() {
+      const svg = els.timezoneMap;
+      const width = 1000;
+      const height = 260;
+      const padding = 16;
+      const bandCount = 27;
+      const startOffset = -12;
+      const selectedOffsetHours = getOffsetMilliseconds(state.timeZone, state.epochMs) / 3600000;
+      const selectedBandIndex = Math.max(0, Math.min(bandCount - 1, Math.round((selectedOffsetHours - startOffset) * 2) / 2));
+      const selectedStart = Math.round((selectedBandIndex - startOffset) * (width - padding * 2) / bandCount) + padding;
+      const bandWidth = (width - padding * 2) / bandCount;
+
+      const bands = [];
+      for (let i = 0; i < bandCount; i++) {
+        const label = startOffset + i;
+        const x = padding + i * bandWidth;
+        const isSelected = Math.abs(label - selectedOffsetHours) < 0.51;
+        bands.push(`
+          <rect x="${x.toFixed(2)}" y="28" width="${bandWidth.toFixed(2)}" height="168" rx="4"
+            fill="${isSelected ? 'rgba(122,162,255,0.38)' : 'rgba(255,255,255,0.045)'}"
+            stroke="${isSelected ? 'rgba(122,162,255,0.95)' : 'rgba(255,255,255,0.08)'}" />
+        `);
+      }
+
+      const labels = [];
+      for (let i = 0; i < bandCount; i += 2) {
+        const offset = startOffset + i;
+        const x = padding + i * bandWidth + bandWidth / 2;
+        labels.push(`<text x="${x.toFixed(2)}" y="220" text-anchor="middle" fill="#a7b0cf" font-size="13">UTC${offset >= 0 ? '+' : ''}${offset}</text>`);
+      }
+
+      svg.innerHTML = `
+        <defs>
+          <linearGradient id="sea" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0%" stop-color="#0d1731" />
+            <stop offset="100%" stop-color="#0b1327" />
+          </linearGradient>
+        </defs>
+        <rect x="0" y="0" width="${width}" height="${height}" rx="18" fill="url(#sea)" />
+        ${bands.join("")}
+        <g fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.06)">
+          <path d="M96 88c24-18 52-28 84-22 16 4 28 16 39 29 13 16 29 19 48 19 17 0 31 8 43 20 8 8 11 18 8 30-3 12-12 18-25 16-15-2-26 7-38 13-12 6-24 9-37 2-12-7-23-8-36-4-21 8-40 1-53-18-12-17-23-33-36-48-13-15-13-25 3-37z" />
+          <path d="M364 74c21-12 39-8 54 9 8 9 18 12 30 12 18 1 32 8 43 22 17 21 41 31 67 38 26 7 41 22 44 49 2 14-3 24-17 28-11 4-22 1-33-1-24-5-45-1-61 20-16 20-38 30-65 29-18 0-31-10-42-23-14-17-28-34-47-45-15-8-19-23-14-40 5-17 4-33 0-49-4-18 8-39 25-49 6-3 11-7 16-10z" />
+          <path d="M693 84c21-17 44-25 70-22 18 2 34 10 47 24 9 10 20 14 33 17 22 4 39 16 52 35 18 26 10 51-18 63-15 6-27 14-37 28-12 16-28 18-46 11-17-7-34-9-51-1-24 11-44 4-60-15-10-12-22-19-37-22-25-5-36-28-23-50 7-11 15-22 18-35 5-15 15-25 31-33 7-4 14-8 21-14z" />
+          <path d="M802 166c11 0 22 4 31 11 12 8 18 18 14 33-4 15-16 20-30 20-10 0-20-2-30-4-13-2-24-10-26-24-2-13 3-25 15-31 8-4 17-5 26-5z" />
+        </g>
+        <rect x="${selectedStart.toFixed(2)}" y="20" width="${bandWidth.toFixed(2)}" height="184" rx="6" fill="none" stroke="#7aa2ff" stroke-width="3" />
+        ${labels.join("")}
+      `;
+
+      const offsetText = formatUtcOffset(selectedOffsetHours);
+      els.mapLegendRight.textContent = `${state.timeZone} · ${offsetText}`;
+    }
+
+    function renderOutputs() {
+      const data = buildOutputData();
+      renderSummary(data);
+      renderPlatformCards(data);
+    }
+
+    function renderSummary(data) {
+      const items = [
+        ["Unix seconds", data.unixSeconds],
+      ];
+      if (state.outputs.human) items.push(["Human", data.human]);
+      if (state.outputs.iso) items.push(["ISO 8601 / RFC3339", data.iso]);
+      if (state.outputs.unixms) items.push(["Unix milliseconds", data.unixMilliseconds]);
+
+      els.summaryGrid.innerHTML = "";
+      items.forEach(([label, value]) => {
+        const box = document.createElement("div");
+        box.className = "summary-box";
+        box.innerHTML = `
+          <div class="summary-top">
+            <div class="label">${escapeHtml(label)}</div>
+            <button type="button" class="copy-btn" data-copy="${escapeHtmlAttribute(String(value))}">Copy</button>
+          </div>
+          <div class="value">${escapeHtml(String(value))}</div>
+        `;
+        els.summaryGrid.appendChild(box);
+      });
+    }
+
+    function renderPlatformCards(data) {
+      const cards = [
+        {
+          title: "Zulip",
+          entries: [
+            { label: "ISO form", value: data.zulipIso },
+            { label: "Unix-seconds form", value: data.zulipUnix },
+          ],
+        },
+        { title: "Slack", entries: [{ label: "Snippet", value: data.slack }] },
+        { title: "Discord", entries: [{ label: "Snippet", value: data.discord }] },
+        { title: "HTML", entries: [{ label: "Markup", value: data.html }] },
+        { title: "ISO 8601 / RFC3339", entries: [{ label: "Value", value: data.iso }] },
+        { title: "Google Calendar API", entries: [{ label: "Payload", value: data.googleCalendarApi }] },
+        { title: "iCalendar / ICS", entries: [{ label: "Line", value: data.ics }] },
+        { title: "Email header (RFC 5322)", entries: [{ label: "Header", value: data.emailHeader }] },
+        { title: "Plain text fallback", entries: [{ label: "Text", value: data.plain }] },
+      ];
+
+      els.platformOutputs.innerHTML = "";
+      cards.forEach((card) => {
+        const wrap = document.createElement("div");
+        wrap.className = "code-card";
+        const entryHtml = card.entries.map((entry) => `
+          <div class="code-entry">
+            <div class="code-entry-top">
+              <span class="entry-label">${escapeHtml(entry.label)}</span>
+              <button type="button" class="copy-btn" data-copy="${escapeHtmlAttribute(entry.value)}">Copy</button>
+            </div>
+            <pre class="code-body">${escapeHtml(entry.value)}</pre>
+          </div>
+        `).join("");
+        wrap.innerHTML = `
+          <div class="code-top">
+            <strong>${escapeHtml(card.title)}</strong>
+          </div>
+          ${entryHtml}
+        `;
+        els.platformOutputs.appendChild(wrap);
+      });
+    }
+
+    function buildOutputData() {
+      const z = getZonedParts(state.epochMs, state.timeZone);
+      const unixSeconds = Math.floor(state.epochMs / 1000);
+      const unixMilliseconds = Math.round(state.epochMs);
+      const offsetMs = getOffsetMilliseconds(state.timeZone, state.epochMs);
+      const iso = formatIso(z, offsetMs);
+      const human = formatHuman(z, offsetMs);
+      const plain = formatPlain(z, offsetMs);
+      const emailHeader = formatRfc5322(z, offsetMs);
+      const html = `<time datetime="${iso}">${human}</time>`;
+      const slack = `<!date^${unixSeconds}^${buildSlackTokenString()}|${human}>`;
+      const discord = `<t:${unixSeconds}:F>`;
+      const zulipIso = `<time:${iso}>`;
+      const zulipUnix = `<time:${unixSeconds}>`;
+      const googleCalendarApi = JSON.stringify({
+        dateTime: iso,
+        timeZone: state.timeZone,
+      }, null, 2);
+      const ics = buildIcs(z);
+
+      return {
+        unixSeconds,
+        unixMilliseconds,
+        iso,
+        human,
+        plain,
+        emailHeader,
+        html,
+        slack,
+        discord,
+        zulipIso,
+        zulipUnix,
+        googleCalendarApi,
+        ics,
+      };
+    }
+
+    function buildSlackTokenString() {
+      const timeToken = state.active.second ? "{time_secs}" : "{time}";
+      return `${state.active.day || state.active.month || state.active.year ? "{date_num}" : ""}${state.active.hour || state.active.minute || state.active.second ? (state.active.day || state.active.month || state.active.year ? " " : "") + timeToken : ""}`.trim() || "{date_num} {time}";
+    }
+
+    function buildIcs(z) {
+      const dtstamp = formatIcsUtc(new Date());
+      const uid = `timestamp-${Math.floor(state.epochMs / 1000)}@local`;
+      const dtstart = formatIcsLocal(z);
+      return [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//Unix Timestamp Generator//EN",
+        "BEGIN:VEVENT",
+        `UID:${uid}`,
+        `DTSTAMP:${dtstamp}`,
+        `DTSTART;TZID=${state.timeZone}:${dtstart}`,
+        "SUMMARY:Timestamp moment",
+        "END:VEVENT",
+        "END:VCALENDAR",
+      ].join("\n");
+    }
+
+    function renderCalendarNote() {
+      const z = getZonedParts(state.epochMs, state.timeZone);
+      const offsetHours = getOffsetMilliseconds(state.timeZone, state.epochMs) / 3600000;
+      els.calendarNote.textContent = `Selected local time in ${state.timeZone}: ${formatHuman(z, offsetHours * 3600000)}`;
+    }
+
+    function getZonedParts(epochMs, timeZone) {
+      const date = new Date(epochMs);
+      const formatter = new Intl.DateTimeFormat("en-CA", {
+        timeZone,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hourCycle: "h23",
+      });
+      const parts = formatter.formatToParts(date);
+      const get = (type) => Number(parts.find(part => part.type === type)?.value || 0);
+      return {
+        year: get("year"),
+        month: get("month"),
+        day: get("day"),
+        hour: get("hour"),
+        minute: get("minute"),
+        second: get("second"),
+        millisecond: date.getUTCMilliseconds(),
+      };
+    }
+
+    function zonedPartsToEpochMs(parts, timeZone) {
+      const utcGuess = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second, parts.millisecond);
+      let epoch = utcGuess - getOffsetMilliseconds(timeZone, utcGuess);
+      for (let i = 0; i < 4; i++) {
+        const actual = getZonedParts(epoch, timeZone);
+        const desiredAsUtc = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second, parts.millisecond);
+        const actualAsUtc = Date.UTC(actual.year, actual.month - 1, actual.day, actual.hour, actual.minute, actual.second, actual.millisecond);
+        const diff = desiredAsUtc - actualAsUtc;
+        if (diff === 0) return epoch;
+        epoch += diff;
+      }
+      return epoch;
+    }
+
+    function getOffsetMilliseconds(timeZone, epochMs) {
+      const date = new Date(epochMs);
+      let timeZoneName = "GMT";
+      try {
+        const formatter = new Intl.DateTimeFormat("en-US", {
+          timeZone,
+          timeZoneName: "shortOffset",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hourCycle: "h23",
+        });
+        timeZoneName = formatter.formatToParts(date).find(part => part.type === "timeZoneName")?.value || "GMT";
+      } catch {
+        try {
+          const formatter = new Intl.DateTimeFormat("en-US", {
+            timeZone,
+            timeZoneName: "longOffset",
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+            hourCycle: "h23",
+          });
+          timeZoneName = formatter.formatToParts(date).find(part => part.type === "timeZoneName")?.value || "GMT";
+        } catch {
+          timeZoneName = "GMT";
+        }
+      }
+
+      if (timeZoneName === "GMT" || timeZoneName === "UTC") return 0;
+      const match = timeZoneName.match(/GMT([+-])(\d{1,2})(?::?(\d{2}))?/i);
+      if (!match) return 0;
+      const sign = match[1] === "+" ? 1 : -1;
+      const hours = Number(match[2] || 0);
+      const minutes = Number(match[3] || 0);
+      return sign * (hours * 60 + minutes) * 60000;
+    }
+
+    function formatIso(z, offsetMs) {
+      const datePart = `${String(z.year).padStart(4, "0")}-${String(z.month).padStart(2, "0")}-${String(z.day).padStart(2, "0")}`;
+      const includeTime = state.active.hour || state.active.minute || state.active.second || state.active.millisecond;
+      if (!includeTime) return datePart;
+      const timeParts = [String(z.hour).padStart(2, "0"), String(z.minute).padStart(2, "0")];
+      if (state.active.second || state.active.millisecond) {
+        timeParts.push(String(z.second).padStart(2, "0"));
+      }
+      let result = `${datePart}T${timeParts.join(":")}`;
+      if (state.active.millisecond) result += `.${String(z.millisecond).padStart(3, "0")}`;
+      result += formatOffset(offsetMs);
+      return result;
+    }
+
+    function formatHuman(z, offsetMs) {
+      const tzName = shortTimeZoneName(state.timeZone, state.epochMs);
+      const monthName = monthNames[z.month - 1];
+      let dateText = "";
+      if (state.active.year || state.active.month || state.active.day) {
+        if (state.dateOrder === "DMY") {
+          const pieces = [];
+          if (state.active.day) pieces.push(String(z.day));
+          if (state.active.month) pieces.push(monthName);
+          if (state.active.year) pieces.push(String(z.year));
+          dateText = pieces.join(" ");
+        } else if (state.dateOrder === "MDY") {
+          const pieces = [];
+          if (state.active.month) pieces.push(monthName);
+          if (state.active.day) pieces.push(String(z.day));
+          if (state.active.year) pieces.push(String(z.year));
+          dateText = pieces.join(" ");
+        } else {
+          const pieces = [];
+          if (state.active.year) pieces.push(String(z.year).padStart(4, "0"));
+          if (state.active.month) pieces.push(String(z.month).padStart(2, "0"));
+          if (state.active.day) pieces.push(String(z.day).padStart(2, "0"));
+          dateText = pieces.join("-");
+        }
+      }
+
+      let timeText = "";
+      if (state.active.hour || state.active.minute || state.active.second || state.active.millisecond) {
+        const pieces = [];
+        if (state.active.hour) {
+          if (state.clockMode === "24") {
+            pieces.push(String(z.hour).padStart(2, "0"));
+          } else {
+            pieces.push(String(z.hour % 12 || 12));
+          }
+        }
+        if (state.active.minute) pieces.push(String(z.minute).padStart(2, "0"));
+        if (state.active.second) pieces.push(String(z.second).padStart(2, "0"));
+        timeText = pieces.join(":");
+        if (state.active.millisecond) timeText += `.${String(z.millisecond).padStart(3, "0")}`;
+        if (state.clockMode === "12" && state.active.hour) timeText += ` ${z.hour >= 12 ? "PM" : "AM"}`;
+      }
+
+      const parts = [];
+      if (dateText) parts.push(dateText);
+      if (timeText) parts.push(timeText);
+      if (timeText) parts.push(tzName || formatOffset(offsetMs));
+      return parts.join(parts.length > 1 ? ", " : "").replace(", " + (tzName || formatOffset(offsetMs)), " " + (tzName || formatOffset(offsetMs)));
+    }
+
+    function formatPlain(z, offsetMs) {
+      const date = `${String(z.year).padStart(4, "0")}-${String(z.month).padStart(2, "0")}-${String(z.day).padStart(2, "0")}`;
+      const time = `${String(z.hour).padStart(2, "0")}:${String(z.minute).padStart(2, "0")}:${String(z.second).padStart(2, "0")}`;
+      return `${date} ${time} ${shortTimeZoneName(state.timeZone, state.epochMs)} (${state.timeZone}, ${formatOffset(offsetMs)})`;
+    }
+
+    function formatRfc5322(z, offsetMs) {
+      const weekday = weekdayShort[new Date(Date.UTC(z.year, z.month - 1, z.day)).getUTCDay()];
+      const offset = formatOffset(offsetMs).replace(":", "");
+      return `${weekday}, ${String(z.day).padStart(2, "0")} ${monthNamesShort[z.month - 1]} ${z.year} ${String(z.hour).padStart(2, "0")}:${String(z.minute).padStart(2, "0")}:${String(z.second).padStart(2, "0")} ${offset}`;
+    }
+
+    function shortTimeZoneName(timeZone, epochMs) {
+      try {
+        const formatter = new Intl.DateTimeFormat("en-US", {
+          timeZone,
+          timeZoneName: "short",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+        return formatter.formatToParts(new Date(epochMs)).find(part => part.type === "timeZoneName")?.value || timeZone;
+      } catch {
+        return timeZone;
+      }
+    }
+
+    function formatOffset(offsetMs) {
+      const sign = offsetMs >= 0 ? "+" : "-";
+      const totalMinutes = Math.abs(Math.round(offsetMs / 60000));
+      const hours = Math.floor(totalMinutes / 60);
+      const minutes = totalMinutes % 60;
+      return `${sign}${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+    }
+
+    function formatUtcOffset(offsetHours) {
+      const sign = offsetHours >= 0 ? "+" : "-";
+      const abs = Math.abs(offsetHours);
+      const whole = Math.trunc(abs);
+      const minutes = Math.round((abs - whole) * 60);
+      return `UTC${sign}${String(whole).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+    }
+
+    function formatIcsLocal(z) {
+      return `${String(z.year).padStart(4, "0")}${String(z.month).padStart(2, "0")}${String(z.day).padStart(2, "0")}T${String(z.hour).padStart(2, "0")}${String(z.minute).padStart(2, "0")}${String(z.second).padStart(2, "0")}`;
+    }
+
+    function formatIcsUtc(date) {
+      return `${date.getUTCFullYear()}${String(date.getUTCMonth() + 1).padStart(2, "0")}${String(date.getUTCDate()).padStart(2, "0")}T${String(date.getUTCHours()).padStart(2, "0")}${String(date.getUTCMinutes()).padStart(2, "0")}${String(date.getUTCSeconds()).padStart(2, "0")}Z`;
+    }
+
+    function roundEpochToVisiblePrecision(epochMs) {
+      const z = getZonedParts(epochMs, state.timeZone);
+      if (!state.active.second) z.second = 0;
+      if (!state.active.millisecond) z.millisecond = 0;
+      return zonedPartsToEpochMs(z, state.timeZone);
+    }
+
+    function snapHiddenTimeFieldsToZero() {
+      const z = getZonedParts(state.epochMs, state.timeZone);
+      if (!state.active.second) z.second = 0;
+      if (!state.active.millisecond) z.millisecond = 0;
+      state.epochMs = zonedPartsToEpochMs(z, state.timeZone);
+    }
+
+    function convert12To24(hour12, meridiem) {
+      const hour = clampInt(hour12, 1, 12, 12);
+      if (meridiem === "AM") return hour === 12 ? 0 : hour;
+      return hour === 12 ? 12 : hour + 12;
+    }
+
+    function daysInMonthFor(year, month) {
+      return new Date(Date.UTC(year, month, 0)).getUTCDate();
+    }
+
+    function isFiniteDateParts(parts) {
+      if (!Number.isFinite(parts.year) || parts.year < 1 || parts.year > 9999) return false;
+      if (!Number.isFinite(parts.month) || parts.month < 1 || parts.month > 12) return false;
+      const dim = daysInMonthFor(parts.year, parts.month);
+      if (!Number.isFinite(parts.day) || parts.day < 1 || parts.day > dim) return false;
+      if (!Number.isFinite(parts.hour) || parts.hour < 0 || parts.hour > 23) return false;
+      if (!Number.isFinite(parts.minute) || parts.minute < 0 || parts.minute > 59) return false;
+      if (!Number.isFinite(parts.second) || parts.second < 0 || parts.second > 59) return false;
+      if (!Number.isFinite(parts.millisecond) || parts.millisecond < 0 || parts.millisecond > 999) return false;
+      return true;
+    }
+
+    function clampInt(value, min, max, fallback) {
+      const n = Number(value);
+      if (!Number.isFinite(n)) return fallback;
+      return Math.max(min, Math.min(max, Math.trunc(n)));
+    }
+
+    async function copyText(text) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch {}
+      try {
+        const area = document.createElement("textarea");
+        area.value = text;
+        area.setAttribute("readonly", "");
+        area.style.position = "absolute";
+        area.style.left = "-9999px";
+        document.body.appendChild(area);
+        area.select();
+        const ok = document.execCommand("copy");
+        area.remove();
+        return ok;
+      } catch {
+        return false;
+      }
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    function escapeHtmlAttribute(value) {
+      return escapeHtml(value).replaceAll("\n", "&#10;");
+    }
+  </script>
+</body>
+</html>
